@@ -1,68 +1,64 @@
-<p align="center">
-  <a href="https://nextjs.org">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://assets.vercel.com/image/upload/v1662130559/nextjs/Icon_dark_background.png">
-      <img src="https://assets.vercel.com/image/upload/v1662130559/nextjs/Icon_light_background.png" height="128">
-    </picture>
-    <h1 align="center">Next.js</h1>
-  </a>
-</p>
+# Aviary Online
 
-<p align="center">
-  <a aria-label="Vercel logo" href="https://vercel.com">
-    <img src="https://img.shields.io/badge/MADE%20BY%20Vercel-000000.svg?style=for-the-badge&logo=Vercel&labelColor=000">
-  </a>
-  <a aria-label="NPM version" href="https://www.npmjs.com/package/next">
-    <img alt="" src="https://img.shields.io/npm/v/next.svg?style=for-the-badge&labelColor=000000">
-  </a>
-  <a aria-label="License" href="https://github.com/vercel/next.js/blob/canary/license.md">
-    <img alt="" src="https://img.shields.io/npm/l/next.svg?style=for-the-badge&labelColor=000000">
-  </a>
-  <a aria-label="Join the community on GitHub" href="https://github.com/vercel/next.js/discussions">
-    <img alt="" src="https://img.shields.io/badge/Join%20the%20community-blueviolet.svg?style=for-the-badge&logo=Next.js&labelColor=000000&logoWidth=20">
-  </a>
-</p>
+A calm bird engine-builder for 2–4 players, one phone each — or solo against
+bots, fully offline. Installable as a PWA.
 
-## Getting Started
+## Stack
 
-Used by some of the world's largest companies, Next.js enables you to create full-stack web applications by extending the latest React features, and integrating powerful Rust-based JavaScript tooling for the fastest builds.
+- **Next.js 14 (app router) + Tailwind** — the client, in `src/`
+- **Supabase** — anonymous auth, Postgres + RLS, Realtime, and four edge
+  functions that are the only game authority (`supabase/`)
 
-- Visit our [Learn Next.js](https://nextjs.org/learn) course to get started with Next.js.
-- Visit the [Next.js Showcase](https://nextjs.org/showcase) to see more sites built with Next.js.
+## Layout
 
-## Documentation
+```
+src/
+  app/                  pages: / (home), /lobby/[code], /game/[code], /solo, /offline
+  components/           GameTable (the whole play surface), BirdPlate, BirdArt, Shell, …
+  game/cards.ts         cards, bonuses, goals, pure helpers  ┐ single source of truth,
+  game/gameCore.ts      engine, bots, redact()              ┘ shared by server + solo mode
+  lib/                  Supabase client, edge-function API, hooks, themes
+public/
+  sw.js                 service worker (offline shell + solo play)
+  icons/                PWA icons (regenerate: npm run icons)
+supabase/
+  schema.sql            tables + RLS (run once in the SQL editor)
+  src/*.ts              edge function handlers + shared util
+  functions/*/index.ts  GENERATED self-contained bundles (npm run bundle:functions)
+```
 
-Visit [https://nextjs.org/docs](https://nextjs.org/docs) to view the full documentation.
+## Setup
 
-## Community
+1. Create a Supabase project. In the SQL editor, run `supabase/schema.sql`.
+2. **Authentication → Sign In / Providers → enable "Anonymous sign-ins".**
+   Players join as guests; nobody needs an email.
+3. Deploy the four edge functions — see [`supabase/README.md`](supabase/README.md).
+4. Copy `.env.example` to `.env.local` and fill in the project URL + anon key.
+5. `npm install && npm run dev`
 
-The Next.js community can be found on [GitHub Discussions](https://github.com/vercel/next.js/discussions) where you can ask questions, voice ideas, and share your projects with other people.
+Deploying to Vercel: import the repo and set the same two `NEXT_PUBLIC_*`
+env vars.
 
-To chat with other community members you can join the Next.js [Discord](https://nextjs.org/discord) server.
+## How the privacy model works
 
-Do note that our [Code of Conduct](https://github.com/vercel/next.js/blob/canary/CODE_OF_CONDUCT.md) applies to all Next.js community channels. Users are **highly encouraged** to read and adhere to them to avoid repercussions.
+The full game state lives in `match_state`, which no client can read. After
+every move an edge function writes one **redacted** snapshot per player to
+`player_views` (your hand and bonus, only counts for everyone else), and RLS
+lets you read only your own row — so a phone never receives another player's
+secrets. See the comments in `supabase/schema.sql` and `redact()`.
 
-## Contributing
+## PWA
 
-Contributions to Next.js are welcome and highly appreciated. However, before you jump right into it, we would like you to review our [Contribution Guidelines](/contributing.md) to make sure you have a smooth experience contributing to Next.js.
+- Installable (manifest + icons; iOS gets an "Add to Home Screen" hint).
+- The service worker precaches `/`, `/solo`, `/offline` **and the JS/CSS they
+  reference**, so solo play works offline even if `/solo` was never opened.
+- Online games need a connection; the game page re-syncs when the app comes
+  back to the foreground or the network returns.
+- The worker only registers in production builds (`npm run build && npm start`).
+  Bump `VERSION` in `public/sw.js` to force clients onto a fresh cache.
 
-### Good First Issues:
+## Editing the game
 
-We have a list of **[good first issues](https://github.com/vercel/next.js/labels/good%20first%20issue)** that contain bugs that have a relatively limited scope. This is a great place for newcomers and beginners alike to get started, gain experience, and get familiar with our contribution process.
-
-## Authors
-
-A list of the original co-authors of Next.js that helped bring this amazing framework to life!
-
-- Tim Neutkens ([@timneutkens](https://twitter.com/timneutkens))
-- Naoyuki Kanezawa ([@nkzawa](https://twitter.com/nkzawa))
-- Guillermo Rauch ([@rauchg](https://twitter.com/rauchg))
-- Arunoda Susiripala ([@arunoda](https://twitter.com/arunoda))
-- Tony Kovanen ([@tonykovanen](https://twitter.com/tonykovanen))
-- Dan Zajdband ([@impronunciable](https://twitter.com/impronunciable))
-
----
-
-## Security
-
-If you believe you have found a security vulnerability in Next.js, we encourage you to **_responsibly disclose this and NOT open a public issue_**. We will investigate all legitimate reports. Email `security@vercel.com` to disclose any security vulnerabilities. Alternatively, you can visit this [link](https://vercel.com/security) to know more about Vercel's security and report any security vulnerabilities.
+Change `src/game/*.ts` or `supabase/src/*.ts`, then run
+`npm run bundle:functions` and redeploy the functions. `npm run check:functions`
+fails if a bundle is stale.
