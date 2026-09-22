@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Feather, Copy, Check, Users, Play } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
@@ -52,7 +53,7 @@ export default function Lobby() {
   function copyCode() { navigator.clipboard?.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 1500); }
 
   if (loading) return <Shell t={t}><p style={{ color: t.sub }}>Loading…</p></Shell>;
-  if (!user) return <Shell t={t}><p style={{ color: t.sub }}>Please <a href="/" style={{ color: t.brand }}>sign in</a> first.</p></Shell>;
+  if (!user) return <Shell t={t}><p style={{ color: t.sub }}>Please <Link href="/" style={{ color: t.brand }}>sign in</Link> first.</p></Shell>;
 
   return (
     <Shell t={t} k={key} setK={setKey}>
@@ -104,13 +105,15 @@ export default function Lobby() {
 
 function Shell({ t, k, setK, children }: any) {
   return (
-    <main style={{ background: t.bg, color: t.text, minHeight: "100vh" }}>
+    <main className="app-shell" style={{ background: t.bg, color: t.text }}>
       <div className="wrap" style={{ maxWidth: 560 }}>
         <header className="flex items-center justify-between mb-8">
-          <a href="/" className="flex items-center gap-2.5">
+          {/* Installed to the home screen there is no Safari back button, so
+              this logo is the only way out of the lobby. Keep it on every page. */}
+          <Link href="/" aria-label="Back to Aviary home" className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-2xl flex items-center justify-center" style={{ background: t.brand }}><Feather size={18} color={t.dark ? t.bg : "#fff"} /></div>
             <span className="disp text-2xl">Aviary</span>
-          </a>
+          </Link>
           {setK && <ThemeSwitch t={t} activeKey={k} onPick={setK} />}
         </header>
         {children}

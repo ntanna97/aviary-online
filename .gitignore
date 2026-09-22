@@ -1,0 +1,15 @@
+# Assembled by scripts/dev.sh — disposable, rebuilt on every run.
+.dev/
+# Screenshots from scripts/smoke.js
+scripts/shots/
+
+node_modules/
+.next/
+out/
+
+# Secrets. .env.example is the committed template.
+.env.local
+.env*.local
+
+__pycache__/
+.DS_Store
