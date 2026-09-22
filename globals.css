@@ -5,13 +5,54 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; min-height: 100%; font-family: 'Hanken Grotesque', system-ui, sans-serif; }
+/* The themed background lives on <main>, so give the document one too —
+   otherwise the status-bar strip and the rubber-band overscroll area flash
+   white on the dark themes. useTheme() keeps this in sync with the picker. */
+html { background: #FBFAF7; }
+body { background: transparent; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 .disp { font-family: 'Bricolage Grotesque', system-ui, sans-serif; letter-spacing: -0.02em; }
 .mono { font-family: 'IBM Plex Mono', monospace; }
 .plate { transition: transform .16s ease, box-shadow .16s ease; }
 .plate:hover { transform: translateY(-3px); }
 button:focus-visible, input:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+/* No double-tap-to-zoom delay on game taps, and no long-press callout. */
+button { touch-action: manipulation; -webkit-touch-callout: none; }
 ::-webkit-scrollbar { height: 9px; width: 9px; }
 ::-webkit-scrollbar-thumb { background: rgba(120,120,120,.3); border-radius: 5px; }
 @media (prefers-reduced-motion: reduce) { .plate { transition: none; } .plate:hover { transform: none; } }
-.wrap { max-width: 1100px; margin: 0 auto; padding: 24px 18px; }
+
+/* Full-height shells. 100vh is wrong on iOS (it counts the collapsed toolbar),
+   so use it only as the fallback for browsers without dvh. Prefer .app-shell
+   over any inline minHeight: "100vh". */
+.app-shell { min-height: 100vh; min-height: 100dvh; }
+
+/* Safe areas. With viewport-fit=cover these are non-zero on notched iPhones
+   in standalone mode; they resolve to 0 everywhere else, so they are safe to
+   apply unconditionally. */
+.wrap {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding:
+    calc(24px + env(safe-area-inset-top))
+    calc(18px + env(safe-area-inset-right))
+    calc(24px + env(safe-area-inset-bottom))
+    calc(18px + env(safe-area-inset-left));
+}
+/* Opt-in helpers for anything outside .wrap — a sticky header, a bottom dock. */
+.safe-top    { padding-top:    calc(var(--pad-top, 0px)    + env(safe-area-inset-top)); }
+.safe-bottom { padding-bottom: calc(var(--pad-bottom, 0px) + env(safe-area-inset-bottom)); }
+.safe-x {
+  padding-left:  calc(var(--pad-x, 0px) + env(safe-area-inset-left));
+  padding-right: calc(var(--pad-x, 0px) + env(safe-area-inset-right));
+}
+/* Bottom bar that clears the home indicator. Set --pad-bottom for its own
+   internal padding, e.g. style={{ ["--pad-bottom"]: "12px" }}. */
+.dock {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  padding-bottom: calc(var(--pad-bottom, 12px) + env(safe-area-inset-bottom));
+  padding-left:   calc(var(--pad-x, 18px) + env(safe-area-inset-left));
+  padding-right:  calc(var(--pad-x, 18px) + env(safe-area-inset-right));
+}
+
 input, button { font-family: inherit; }
